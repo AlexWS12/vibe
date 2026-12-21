@@ -14,7 +14,16 @@ An agent turns each request into calls to a fixed toolbox of editing tools. The 
 
 **Live mode is the stretch goal we care about most:** keep the editor running in the background during a livestream and type "make sure only I am visible, blur everyone else", and it applies to the stream in near real time. See [Live mode](#live-mode-priority-stretch).
 
-> **Status (2026-10-23):** documentation only, no code yet. The technical approach is **tentative**: the stack below lists candidates, not decisions, and even the decisions we've made can be revisited as we learn (see the decisions log in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#decisions-log)). The product goals (scope, live mode, human in the loop) are the stable part. Sprints have not been planned yet; that is the next step (see [docs/ROADMAP.md](docs/ROADMAP.md)).
+> **Status (v0.8.0, 2026-12-04):** working app. You can upload a video, edit it by chat, preview, fix, undo and export, and there is a first version of live mode. See [CHANGELOG.md](CHANGELOG.md) for what each version added and [docs/ROADMAP.md](docs/ROADMAP.md) for what is still in progress.
+
+## Only I am visible
+
+You are streaming at home and someone walks in. Enroll your face once, and the editor hides everyone it can't confirm is you. If it isn't sure, it hides them.
+
+- **Runs on your computer.** Live video and your face template never leave your machine.
+- **Works on** a live webcam (`python -m vibe.live`) and on uploaded videos ("blur everyone except me").
+- **First webcam test:** one 19-second clip with a second person in view, 575 output frames. A face recognition scan of every frame found no uncovered face of the other person ([full notes](docs/handoffs/archive/v0.7.0/2026-11-30-eduardo-f52-identity.md)).
+- **Not ready to rely on yet:** we have no false-accept rate, and in our own benchmark the person detector still missed people in some clips ([results](docs/handoffs/archive/v0.6.0/2026-11-21-eduardo-f10b-vision.md)).
 
 ## Where to read next
 
@@ -233,3 +242,7 @@ uv run python -m vibe.modules doctor     # GPU, driver, PyTorch build, tier, war
 - **Topic judge ("cut where she talks about X", F-21):** on `local` and `remote` it asks a text model which parts of the transcript are about X: `gemma4:e4b` on this machine's Ollama by default (`ollama pull gemma4:e4b`; change with `VIBE_TOPIC_MODEL` and `VIBE_TOPIC_URL`). It gets transcript text only, never media. In the app, the planner model chosen in Settings is asked instead (for a cloud model such as Claude, only in a project that allowed cloud models; D-031), unless `VIBE_TOPIC_MODEL` is set. On `stub` it only matches the topic's words, so "it's pouring outside" isn't found for "the weather".
 - **Model packages a module needs** (e.g. `rfdetr`) are installed by hand for now with `uv pip install`. A plain `uv sync` removes them again; use `uv sync --inexact --extra ...` to keep them. OpenCV for YuNet is the `vision` extra.
 - **Remote backend:** on the GPU machine, `uv run python -m vibe.modules serve --host 0.0.0.0` (on a private network such as Tailscale only, with `VIBE_REMOTE_TOKEN` set in `.env`; without a token it refuses to listen beyond localhost unless you pass `--insecure`). On your laptop, set `VIBE_BACKEND=remote`, `VIBE_REMOTE_URL=http://<host>:8765`, `VIBE_REMOTE_HOSTS=<host>` and the same token. Only team-controlled hosts go in `VIBE_REMOTE_HOSTS` (D-017). The video is uploaded once, and results are cached on both machines.
+
+## License
+
+[MIT](LICENSE). Optional extras and model weights keep their own licenses; for example, `pyvirtualcam` (the `vcam` extra) is GPL-2.0.
